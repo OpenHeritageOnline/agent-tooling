@@ -53,6 +53,12 @@ curl -sS -X PUT "$BASE/api/canonical-places/$PLACE_ID" -H "$AUTH" -H "$UA" \
   `id` are added, items with a stored `id` are updated, and stored items whose
   `id` you leave out are **deleted**. So send only the collections you change,
   each with every stored item and its `id`.
+- Each stored geometry reports its `pointCount`. An outline you send may have
+  at most 100,000 points (a stored one sent back unchanged is accepted), and
+  all geometries of a place at most 300,000 together. A save past either is
+  refused with 422 `place_too_large` (`limit`, `count`, `maximum`,
+  `geometryIndex`) and nothing is stored: simplify the outline and send it
+  again, never split one outline into several to get under the limit.
 - `point`, `existenceFrom`, `existenceUntil` are replaced when sent; clear them
   only with `clearPoint`, `clearExistenceFrom`, `clearExistenceUntil`, and only
   when the stored value is shown to be wrong.
