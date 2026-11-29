@@ -59,6 +59,35 @@ curl -sS -X PUT "$BASE/api/canonical-places/$PLACE_ID" -H "$AUTH" -H "$UA" \
   refused with 422 `place_too_large` (`limit`, `count`, `maximum`,
   `geometryIndex`) and nothing is stored: simplify the outline and send it
   again, never split one outline into several to get under the limit.
+- To add, change or remove **one outline**, use the outline endpoints instead of
+  sending every geometry back:
+
+  | Call | Use |
+  |---|---|
+  | `GET /api/canonical-places/{id}/geometries` | the place's `version`, each outline's `id`, periods, source, `parts`, `points`, `holes`, `bounds`, `fingerprint`, and `pointsRemaining` |
+  | `GET …/geometries/{geometryId}` | one outline with its rings (`polygons`: per part, outer ring then cut-outs) |
+  | `POST …/geometries` | `{version, area:{parts:[[[lng,lat],…]]}, dateWindows, allTime, tracedFromMapIds, tracedFromCollectionId, overlap, changeSummary}`; 201 |
+  | `PUT …/geometries/{geometryId}` | the same fields; `area: null` keeps the border and changes only the period; a new border keeps the outline's cut-outs (422 on `cutOuts` when it crosses one; `removeCutOuts: true` drops them) |
+  | `DELETE …/geometries/{geometryId}?version=` | removes the outline |
+  | `GET /api/canonical-places/{id}/outline-context?date=&west=&south=&east=&north=&zoom=` | the parent's and same-type neighbours' borders at the date in a view (`simplified` ones are for looking, not copying) |
+  | `POST /api/canonical-places/{id}/outline-seed` | a border to start from, nothing written: `{source: "geometry"|"place"|"file"|"subunits", geometryId, placeId, date, geoJson}` → `parts`, `cutOuts`, `missingSubUnits` |
+  | `GET /api/canonical-places/{id}/outline-settlements?date=` | the territory's located settlements at the date, to check none is left outside |
+  | `GET …/geometries/{geometryId}/link-suggestions?date=` | places inside the outline the territory does not hold: `link`, `linkParentUnit` (link the unit, not its villages), `conflict` (never link) |
+  | `POST …/geometries/{geometryId}/links` / `…/links/undo` | link chosen places (`{date, placeIds}`, at most 200; 20 batches an hour), or take back exactly the links returned |
+
+  `area` holds outer rings only (at most 50 parts, 10,000 points a part,
+  20,000 in all). The server names the source itself from the maps sent: a
+  public series, else the public sheet on top; nothing public keeps the
+  stored source. `overlap: "replace"` gives the period to this outline alone:
+  the place's other outlines keep only the dates outside it, and one wholly
+  inside it is removed; the answer lists them (`trimmedGeometryIds`,
+  `removedGeometryIds`). Use it only when the evidence shows the other outline
+  is wrong for those years. A 409 means someone saved the place first: read
+  the outline again and, if its `fingerprint` is unchanged, send the same
+  change with the new `version`.
+  Link places from an outline only after reading each suggestion: an outline
+  drawn from a map is evidence of the border, and a `conflict` is a question
+  for a moderator, not something to override.
 - `point`, `existenceFrom`, `existenceUntil` are replaced when sent; clear them
   only with `clearPoint`, `clearExistenceFrom`, `clearExistenceUntil`, and only
   when the stored value is shown to be wrong.
