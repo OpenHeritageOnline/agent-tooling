@@ -249,7 +249,8 @@ Create one `GenericDocument` beneath the issue Source with
 ~~~
 
 Add the `rights` object only after the caller confirms the declaration, source,
-license label, and uploader responsibility; follow the live schema rather than
+licence (a `license` code from the shared list; `licenseLabel` only for
+`Other`), and uploader responsibility; follow the live schema rather than
 inventing legal facts.
 
 For each page key in display order:

@@ -39,7 +39,7 @@ Create with `POST /api/sources/{sourceId}/documents` and `api:documents`:
     "uploaderConfirmedResponsibility": true,
     "originalUrl": "${ORIGINAL_URL}",
     "authorOrRepository": "${RIGHTS_HOLDER_OR_REPOSITORY}",
-    "licenseLabel": "${VERIFIED_LICENSE}",
+    "license": "${VERIFIED_LICENSE_CODE}",
     "rightsNote": "${FACTUAL_NOTE}"
   }
 }
@@ -48,6 +48,11 @@ Create with `POST /api/sources/{sourceId}/documents` and `api:documents`:
 Include rights values only after the user confirms them or supplies evidence.
 Supported declaration types currently include `OwnWork`, `PermissionGranted`,
 `OpenLicenseOrPublicDomain`, and `ExternalLinkOnly`; verify the live schema.
+`license` is one code of the list photos share: `PublicDomain`, `CC0`, `NotProtectedByLaw` (official documents, folklore, news of the day), `NoKnownCopyright`, `NoCopyrightNonCommercial`, `NoCopyrightInUs`, `NoCopyrightContractual`, `NoCopyrightOtherRestrictions`; every Creative Commons licence as `Cc` + elements + version (elements `By`, `BySa`, `ByNd`, `ByNc`, `ByNcSa`, `ByNcNd`; versions `4`, `3`, `25`, `2`, `1`: `CcBy4`, `CcBySa3`, `CcByNcNd25`); `NoReuse` (in copyright, all rights reserved), `InCopyrightNonCommercial`, `InCopyrightEducational`, `UsedWithPermission`, `RightsHolderUnlocatable`, `OrphanWork`; `CopyrightNotEvaluated` (no rights stated anywhere), `Unknown` (checked but undetermined); or `Other`, named in
+`licenseLabel`. Send `licenseLabel` only for `Other`; a label alone is read into
+the list when it names one of its licences. Use `CopyrightNotEvaluated` when
+neither the source nor the archive states any rights, and `NoKnownCopyright`
+only when the holder says so. On an update, `license: ""` clears the licence.
 Document visibility cannot be more public than its parent Source. Do not claim
 public-domain or license status from age alone.
 
