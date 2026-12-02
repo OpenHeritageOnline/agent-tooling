@@ -18,6 +18,50 @@ Do not create an empty placeholder document. Do not create one document per
 page or scan unless each is genuinely an independent document. A Source may
 receive documents later without changing its citation identity.
 
+## Check what OpenHeritage already holds
+
+Run this check before creating any document or uploading any page, including
+uploads to a Source that already exists. Many cases already carry their scans,
+often from a FamilySearch film.
+
+1. **The target Source's documents.** `GET /api/sources/{sourceId}/documents`.
+   Compare each document's title, `description`, `pageCount`, `hasPageImages`
+   and `rights.sourceReference` / `rights.originalUrl` (they name the film,
+   DGS number or URL the pages came from). For a long document read
+   `GET .../page-outline` and compare `fileName`. The same film, scan set or URL
+   means the images are already here: do not upload them again.
+2. **The same material under another Source.** For every film, DGS number,
+   image group and catalog URL your material comes from, query
+   `GET /api/sources/repository-links` with the digital repository (FamilySearch
+   links carry `referenceType` `dgs` and the film number as `referenceCode`;
+   repeat `referenceCode` to check a batch in one request), and
+   `GET /api/source-documents?q=<film number or reference>`. Check the archive
+   reference as in [source-model.md](source-model.md) "Duplicate search". A hit
+   under another Source is the same material: report it, never copy it.
+3. **Stay inside the case.** A document under an `archive-case` Source holds
+   only that case's pages. Compare your page count with the sheet or page range
+   the catalog gives for the case (for example `стр. 1010-1051`) and with the
+   existing documents; far more pages than the case has means you hold more
+   than the case. One film, volume or compilation often holds several cases,
+   povits or parishes, and one case can span several films. Split such material
+   by case first, then put each case's pages under that case's own Source,
+   running steps 1–2 for each. Never upload a whole film or compilation under
+   one case.
+4. **When the material is already here**, add only what is missing:
+   - Page text goes onto the existing pages: `PUT .../pages/{pageKey}/transcription`
+     with `source: htr`, `producedBy` and `"keepHumanText": true` (open to any
+     signed-in member), or PAGE XML with `?keepHumanText=true`. Count 409
+     `source-document.transcription-protected` as kept pages.
+   - Missing pages go into the existing document only when you may edit it
+     (its creator or a moderator); otherwise report them.
+   - Do not create a second document for the same images.
+   Upload a separate document only for a genuinely different representation (a
+   new reading-room scan, clearly better images) and only after the user
+   confirms; say in its `description` how it differs from the existing ones.
+   Stop and ask when a match is partial or several candidates fit.
+5. **Report the check**: the lookups you ran, what matched, and what you
+   reused, skipped or added.
+
 ## Document metadata and rights
 
 Current document types include `GenericDocument`, `CaseFile`, `Book`,

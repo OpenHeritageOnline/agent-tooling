@@ -2,7 +2,7 @@
 name: openheritage-archives
 description: Search and read OpenHeritage sources, documents, files, pages, XML, table entries, repositories, collections, and exports. Sources may originate from archives, museums, libraries, publications, personal collections, websites, or other providers. Use for source discovery, record coverage, document browsing, repository holdings, and collection hierarchies. Use openheritage-source-import for generic ingestion and openheritage-newspaper-import for complete newspaper issues, and openheritage-catalog-review to review and correct existing Sources and places.
 metadata:
-  version: 1.12.0
+  version: 1.12.1
 ---
 
 # OpenHeritage Sources and Documents
@@ -98,10 +98,13 @@ soon as you have the answer:
    Page titles often name the section, year, parish or register part, so use
    them (and `pageNo`) to find the right range rather than reading every page.
 4. **Read the transcription text** of the selected page:
-   `GET .../pages/{pageKey}` → `transcription.fullText`, plus `zones` (regions
-   and lines with coordinates) and `transcription.source`: `page-xml`, `ocr`,
-   `pdf-text` or `manual` (typed or corrected by a person). Use `GET .../pages/{pageKey}/xml`
-   only when the user needs the PAGE XML itself.
+   `GET .../pages/{pageKey}` → `transcription.fullText`, plus `zones` (text
+   regions with coordinates) and `transcription.source`: `page-xml`, `ocr`,
+   `pdf-text`, `htr` (handwriting recognition made elsewhere and imported
+   unchecked; `transcription.producedBy` names the tool and model, such as
+   Nyshporka) or `manual` (typed or corrected by a person). Treat `ocr`, `pdf-text`
+   and `htr` as machine reading: a name missing there is not proof of absence.
+   Use `GET .../pages/{pageKey}/xml` only when the user needs the PAGE XML itself.
 5. **Fetch an image only when text is missing or must be checked** against the
    original. Prefer `/preview` (small WebP) to see the layout, then `/display`
    (JPEG derivative; 404 means none exists, fall back to `/image`), and
@@ -387,8 +390,9 @@ jar, and verify GET /api/users/me before mutation.
 
 - Sources: POST /api/sources; PATCH /api/sources/{id} with `version` and only the fields to change (preferred), PUT to replace the whole Source (arrays left out are cleared), DELETE /api/sources/{id}. Approval/rejection requires moderator access; a non-moderator's change to an Approved or Rejected Source returns it to Pending. Besides the creator and moderators, any signed-in member may correct a `public` `archive-case` Source that is Pending or Approved, without changing its type or visibility; to review and correct Sources and places for a member, use `openheritage-catalog-review`.
 - Coverage locations (and author locations, `PUT /api/authors/{id}` `locations`) keep the place name as the record writes it in `name`, with `canonicalPlaceId` when a gazetteer place is proven. A name that cannot be matched yet may join the shared "Places to match" queue: send `unresolved` `{area?, reason: ambiguous|vanished|renamed|other, candidates?: [placeId], note?}` on that location. Reads return its `unresolvedPlaceId`; send it back (or leave it out — the stored entry is kept while the name stays the same). A moderator's match later sets `canonicalPlaceId` and keeps `name` unchanged.
-- Documents: POST under a source; PATCH or DELETE a document; add/remove original files; report documents.
+- Documents: POST under a source; PATCH or DELETE a document; add/remove original files; report documents. Before creating a document or uploading pages, check the Source's documents and the same film, DGS number or URL under other Sources, and keep a case Source's document to that one case: see `openheritage-source-import`, "Check what OpenHeritage already holds". Pages already here get their missing text, not a second copy.
 - Pages: upload images/XML, complete upload sessions, reserve pages, reorder pages, or bulk-delete only with explicit intent. These change the document's page set and are allowed to the document's creator and to moderators only; anyone else gets 403. Notes and transcriptions (`PUT .../note`, `PUT .../transcription`) stay open to signed-in members.
+- `PUT .../pages/{pageKey}/transcription` takes `{"fullText", "zones"?, "source"?, "producedBy"?, "keepHumanText"?}`. `source` is `manual` (the default: text a person typed or checked) or `htr` for machine handwriting recognition made elsewhere and not checked, which requires `producedBy: {"tool": "...", "model": "..."}` (model optional). Never send machine output as `manual`. With `"keepHumanText": true` a page whose text outranks yours stays as it is and the answer is 409 `source-document.transcription-protected`: typed text outranks PAGE XML, and both outrank machine text. `POST .../pages/{pageKey}/xml?keepHumanText=true` (and `.../xml/complete?keepHumanText=true`) does the same for PAGE XML. Use the flag whenever you import text in bulk onto existing pages, and count 409s as kept pages, not failures.
 - A new page key is placed among the pages by key, numbers counting as numbers (`2` before `10`, `1-2` before `10-2`); a key sorting after the last page's key goes last. To declare an order instead, `POST .../pages/reserve` with `{"pageKeys": [...], "placement": "AtEnd"}` creates the new pages after the last one in the order listed, then upload their images in any order; `"checkOnly": true` only reports which listed keys the document already has (deleted pages keep their keys for good).
 - A page scanned on its side is turned, not re-uploaded: `POST .../pages/rotate` with `{"pageKeys": [...], "quarterTurns": 1}` (1 right, -1 left, 2 upside down) adds to each page's rotation, reported as `imageRotation` (0, 90, 180, 270) on the page and in the outline. The image file, `/image`, `/display` and PAGE XML coordinates stay as uploaded; viewers turn the picture. The call is not repeatable: sent twice it turns twice, so after a lost answer read `imageRotation` instead of retrying. OCR reads a turned page as shown; to read turned pages again, run document OCR with `"pageKeys": [...]` (pages already read the same way at their present rotation are not read or charged again).
 - To split a document (one film roll holding several archive cases), `POST .../pages/move` with `{"pageKeys": [...], "targetDocumentId": "..."}` moves at most 5,000 pages per request to the end of another document, under any source; create the target document first (POST under its source) when it is new. You need edit rights on both. The answer lists the pages' keys in the target (`targetPageKeys`; a key the target already used gets a suffix such as `0003-2`). Transcriptions and OCR attempts go with the pages; sending the same request again after a lost answer finishes the move without duplicating pages. `GET .../pages/{pageKey}/moved-to` on the old document says where a moved page is now.

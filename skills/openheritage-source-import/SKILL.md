@@ -2,7 +2,7 @@
 name: openheritage-source-import
 description: Create and verify OpenHeritage Sources as catalog or repository-reference records, and optionally ingest SourceDocuments, original files, ordered page images, and PAGE XML. Use for authorized generic source imports with repository provenance, authors, classification tags, coverage dates, and places. Use openheritage-newspaper-import for complete newspaper issues and openheritage-catalog-review to correct existing Sources.
 metadata:
-  version: 1.4.2
+  version: 1.5.0
 ---
 
 # OpenHeritage Source Import
@@ -40,16 +40,18 @@ BASE="\${OPENHERITAGE_BASE_URL:-https://openheritage.online}"
 4. Present the proposed Source and omitted unknown fields to the user when ambiguity would materially change the record.
 5. Create the Source, then read it back and checkpoint its ID and version.
 6. Stop successfully if no digital representation is available. Report that the Source is a catalog/reference record with no documents.
-7. If a real document representation exists, create and populate one or more SourceDocuments according to their intellectual and digital boundaries.
-8. Read back the Source, documents, files, pages, XML, and derived text that were actually created; deliver a verification report.
+7. If a real document representation exists, first check what OpenHeritage already holds: the Source's documents and the same film, DGS number or URL under any Source ([references/document-ingestion.md](references/document-ingestion.md), "Check what OpenHeritage already holds"). When the images are already here, add only the missing text or pages to the existing document instead of uploading them again.
+8. Create and populate one or more SourceDocuments only for material that is not already there, according to their intellectual and digital boundaries.
+9. Read back the Source, documents, files, pages, XML, and derived text that were actually created; deliver a verification report.
 
-Before creating or updating a Source, read [references/source-model.md](references/source-model.md). Read [references/document-ingestion.md](references/document-ingestion.md) only when a SourceDocument or digital content is part of the requested import.
+Before creating or updating a Source, read [references/source-model.md](references/source-model.md). Read [references/document-ingestion.md](references/document-ingestion.md) before creating any SourceDocument or uploading any file or page, including to a Source that already exists; skip it only for a Source-only import.
 
 ## Source and document boundaries
 
 - A **Source** is the catalog and provenance unit: an archival case, book, publication, collection, webpage, or other cited body of material.
 - A **SourceDocument** is an optional digital document beneath a Source. It carries document-specific metadata, rights, files, pages, XML, structured entries, and transcriptions.
 - One Source may have no documents, one document, or several documents. Split documents only when the digital objects or intellectual parts need independent titles, rights, visibility, page order, or processing.
+- A document under an `archive-case` Source holds only that case. A film, volume or compilation holding several cases is split by case before upload, each part going to its own case Source.
 - Do not upload a file merely to make a Source appear complete. Do not create a SourceDocument whose only content is a promise that files may arrive later.
 
 ## Evidence rules
@@ -78,7 +80,7 @@ Before creating or updating a Source, read [references/source-model.md](referenc
 
 ## Completion report
 
-Report created and reused IDs, the Source version and visibility, repository and
+Report created and reused IDs, the existing-material check (lookups run, matches, what was reused or skipped), the Source version and visibility, repository and
 reference decisions, Authors and roles, classification tag codes, origin and
 coverage interpretation, languages, omitted unknowns, and verification results.
 State explicitly whether the result is:

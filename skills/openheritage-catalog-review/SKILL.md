@@ -2,7 +2,7 @@
 name: openheritage-catalog-review
 description: Review existing OpenHeritage Sources and canonical places on behalf of a signed-in member and correct or complete them from evidence — coverage dates and places, classification tags, repository references, translations, place names, parents and identifiers — with the member's Personal API token. Use when a member asks their agent to check, fix or backfill catalogue records. Use openheritage-source-import to create new Sources and openheritage-archives for read-only research.
 metadata:
-  version: 1.1.0
+  version: 1.1.1
 ---
 
 # OpenHeritage Catalog Review

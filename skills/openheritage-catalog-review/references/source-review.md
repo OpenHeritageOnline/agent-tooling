@@ -124,6 +124,10 @@ curl -sS -X PATCH "$BASE/api/sources/$SOURCE_ID" -H "$AUTH" -H "$UA" \
   `GET /api/sources/repository-links?repositoryId=…&referenceCode=…`. Updates
   have no duplicate check. If another Source already holds the code, do not
   change either: report the pair as a possible duplicate.
+- Glance at the Source's documents (`GET /api/sources/{id}/documents`). Report,
+  never delete or move, a document that repeats another document's film or
+  scans (same DGS number or `rights.originalUrl`) or that holds far more pages
+  than the case (a whole film or a compilation of several cases).
 
 ## Classification tags
 

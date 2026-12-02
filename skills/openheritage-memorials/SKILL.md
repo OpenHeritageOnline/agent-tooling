@@ -68,9 +68,10 @@ On search/paginated and search/facets:
 - birthFrom/birthTo and deathFrom/deathTo are two independent ranges, each met by some person on the memorial (not necessarily the same person). yearFrom/yearTo/yearType keep working beside them.
 - match=exact matches q against a whole field, case-insensitively (a whole name part, place, note or epitaph); the default match=partial finds q anywhere. q also searches the epitaph.
 - needsOcr=true means nobody is linked yet or someone has no name; needsOcr=false is its exact complement.
+- noCem=true keeps only memorials outside any cemetery (a roadside cross, a monument in a field: no cemetery linked). A cemId or cemName wins over it.
 - sortBy=PlotOrder orders by plot section, subsection, row and place as text ("10" sorts before "2"). Memorials without a plot come last in both directions.
 
-MemorialSearchFacetsDto has total (the list total), totalAll (every public memorial), needsTranscription/transcribed, withPhoto/withoutPhoto, gpsFromPhoto/placedByHand/noCoordinates, and peopleNone/peopleOne/peopleFamily/peopleMass. Each group's counts apply every other active filter but not the group's own, so the options of a group add up to the total. Counts are whole numbers; the unfiltered counts may be a few minutes old. MemorialListItemDto items carry needsTranscription, plotLocation and title (in lang, else the first).
+MemorialSearchFacetsDto has total (the list total), totalAll (every public memorial), needsTranscription/transcribed, withPhoto/withoutPhoto, gpsFromPhoto/placedByHand/noCoordinates, peopleNone/peopleOne/peopleFamily/peopleMass, and withoutCemetery. Each group's counts apply every other active filter but not the group's own, so the options of a group add up to the total. Counts are whole numbers; the unfiltered counts may be a few minutes old. MemorialListItemDto items carry needsTranscription, plotLocation and title (in lang, else the first).
 
 MemorialDto carries title and monument (arrays of language/text, null or empty when absent) and transcriptionStatus (None, Complete or Unreadable). Each person carries relationship ("husband", "son") and rank as written on the memorial, and needsChecking when the reading of that entry needs a second look. The per-memorial CSV has the cemetery export's columns plus relationship, rank and needs_checking at the end.
 
@@ -109,6 +110,8 @@ The response is MemorialMapResponseDto.
 - A memorial whose GPS fix is worse than 100 m (unknown accuracy counts as usable) has no marker and is not counted in a cluster.
 - Each MemorialMapMarkerDto carries cemeteryName, birthYear and deathYear of the first person, needsTranscription (no commemorated person, or one without a name) and plotRow. The newer fields are null in older payloads.
 
+GET /api/memorials/map/outside-cemeteries takes the same swLat, swLng, neLat, neLng and zoom: the memorials outside any cemetery in view, for the zooms below 13 where /map draws nothing (single markers, grouped on a grid where several are close; cemeteryId is empty on their markers). From zoom 13 it answers empty, because /map includes them. total counts all of them in view.
+
 Add cemeteryId to list one cemetery's drawable memorials instead of a viewport: the bounds and zoom are then ignored, the markers are individual and in plot order, take caps them (1-2000, default 1000), and total counts all of them.
 
 ~~~bash
@@ -137,7 +140,7 @@ Do not aggregate leaderboard or contribution-history results into contributor pr
 
 | Anonymous GET | Parameters | Response |
 |---|---|---|
-| /api/cemeteries/search | query, skip, take 1-100, latitude, longitude, radiusKm, hasMemorials, hasLocation, missingOsm, missingUkName, missingAddr, comma-separated adminLevel1/adminLevel2, swLat/swLng/neLat/neLng (all four or none), sortBy, sortDirection, disappeared | CemeterySearchResponseDto |
+| /api/cemeteries/search | query, skip, take 1-100, latitude, longitude, radiusKm, hasMemorials, hasLocation, missingOsm, missingUkName, missingAddr, comma-separated adminLevel1/adminLevel2, swLat/swLng/neLat/neLng (all four or none), sortBy (Name, CreatedDate, MemorialCount, Distance, UpdatedDate, Area, FoundedYear), sortDirection, disappeared, hasPhotos (photos of the cemetery itself), hasOutline (a drawn border) | CemeterySearchResponseDto; with Area or FoundedYear, cemeteries without the value come last in both directions |
 | /api/cemeteries/admin-hierarchy-facets | None | Cached level-1 and level-2 filter facets |
 | /api/cemeteries/{id} | Cemetery GUID | CemeteryDto; 308 when merged |
 | /api/cemeteries/{id}/statistics | Cemetery GUID | CemeteryStatisticsDto |
@@ -203,7 +206,7 @@ curl -sS "$BASE/api/cemeteries/$CEMETERY_ID/photos" | jq .
 
 Set OPENHERITAGE_USERNAME and OPENHERITAGE_PASSWORD only for protected work. POST JSON fields username and password to /api/users/login-password, retain the response cookie, and verify GET /api/users/me.
 
-- Prefer v2 upload: read defaults, POST /api/v2/memorials/upload/preview with a stable clientFileId, review proposed coordinates/warnings, then multipart POST /api/v2/memorials/upload using the same clientFileId. The request JSON may carry manualOrientation 0, 90, 180 or 270 (clockwise display rotation; the original is never re-encoded).
+- Prefer v2 upload: read defaults, POST /api/v2/memorials/upload/preview with a stable clientFileId, review proposed coordinates/warnings, then multipart POST /api/v2/memorials/upload using the same clientFileId. The request JSON may carry manualOrientation 0, 90, 180 or 270 (clockwise display rotation; the original is never re-encoded). Leave cemeteryId out for a memorial outside any cemetery (by a road, in a field): the photo's own usable GPS places it, and a photo without one (none, a placeholder such as 0,0, or an error above 100 m) is refused with 422 location-required; the preview marks such files with NoLocationOutsideCemetery.
 - A batch note in several languages goes in `defaults.notes` (`[{language, text}]`, the original first; one per language; the API accepts Russian, while the interface and machine translation never create Russian translations) beside `defaults.note`, which older servers read alone and which holds the original.
 - To choose the cemetery, POST /api/v2/memorials/upload/nearby-cemeteries with points [{latitude, longitude}] (usable photo positions only, at most 5000) for NearbyUploadCemeteriesResponseDto: cemeteries holding the photos with matchedFileCount, totalFileCount and withinMeters; or GET /api/v2/memorials/upload/recent-cemeteries?take=1-10 (default 5) for the signed-in user's most recently used cemeteries. Neither changes anything.
 - Use legacy POST /api/memorials/upload only for unsupported metadata and provide a stable Idempotency-Key.
