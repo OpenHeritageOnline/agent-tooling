@@ -173,6 +173,22 @@ XML merely to mark OCR as complete. Structured entries or manual transcriptions
 are separate representations and should be added only when requested and
 supported by the live Personal API.
 
+When you send page text (`PUT .../pages/{pageKey}/transcription`), keep a
+register's columns: write each row as `| cell | cell |` with every empty cell
+kept, a `|---|` line under a heading row, and `\|` for a bar in the text. Write a
+note that stands beside several rows (up the column, or joined by a brace) in its
+column in the first of them, and only `^^` in that column in the others. Put `**` round
+words the page underlines or writes larger, and give a heading between the rows
+(a street, a village) a row of its own with the other cells empty. The
+site draws such rows as a table and search reads the cells. Write each paragraph
+of running text as one line and a word split at a line end whole.
+
+What the source says about a page itself (its kind, the folio or sheet number
+written on it, its heading, the years it covers) goes into the page's metadata
+as `facts` (`PUT .../pages/{pageKey}/metadata` with `{"facts": {...}}`), not into
+the text: see `openheritage-archives` for the names it accepts. A later OCR
+reading of the page replaces them, so send them after any OCR you run.
+
 ## Resume and verification
 
 Checkpoint after document creation and every successful upload. On restart:
