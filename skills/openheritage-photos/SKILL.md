@@ -31,7 +31,7 @@ COOKIE_JAR="\${OPENHERITAGE_COOKIE_JAR:-openheritage-cookies.txt}"
 |---|---|---|
 | /api/photo-assets | view, sort, period, location, repeated tagIds, repeated authorId, text, sourceId, placeId, includeDescendants, addedFrom, addedTo, includeTotal, pageToken, pageSize 1-100 | PhotoAssetListResponseDto with opaque nextPageToken |
 | /api/photo-assets/{id} | Photo GUID | PhotoAssetDto or 404 |
-| /api/photo-assets/timeline-date-range | Repeated tagIds | TimelineDateRangeDto with minYear, maxYear, minMonth and maxMonth (yyyy-MM), totalDated, yearDensity and decadeDensity |
+| /api/photo-assets/timeline-date-range | Repeated tagIds, located (true counts only photos with coordinates, the ones the photo map can show) | TimelineDateRangeDto with minYear, maxYear, minMonth and maxMonth (yyyy-MM), totalDated, yearDensity and decadeDensity |
 | /api/photo-assets/highlights | limit clamped to 1-50 (default 10) | PhotoAssetHighlightsResponseDto, most popular approved photo first |
 | /api/photo-assets/{id}/correction-proposals | Photo GUID | CorrectionProposalDto[] |
 | /api/photo-assets/{id}/nearby | limit 1-24, default 12 | PhotoAssetListResponseDto: other approved photos from the same place, nearest first |
@@ -66,8 +66,9 @@ GET /api/photo-assets/map is anonymous.
 | zoom | Optional, default 6 |
 | preciseOnly | Optional boolean coordinate-quality filter |
 | tagIds | Optional repeated tag GUIDs |
+| from, to | Optional yyyy, yyyy-MM or yyyy-MM-dd, each counted whole; either end may be left out. Keeps the photos that may be from those years (a photo dated "1930s" matches 1935-1940) and leaves out photos without a date |
 
-The response is PhotoAssetMapResponseDto; invalid bounds return 422.
+The response is PhotoAssetMapResponseDto; invalid bounds or dates return 422.
 
 ~~~bash
 curl -sS --get "$BASE/api/photo-assets/map" \
@@ -79,7 +80,7 @@ curl -sS --get "$BASE/api/photo-assets/map" \
   --data-urlencode "preciseOnly=true" | jq .
 ~~~
 
-- Below zoom 14 the response holds grid clusters (`clusters`, at most 500 cells, each with `count`, `approximateCount`, the centroid and the thumbnail of its most recently added photo) and single-photo cells as `points`. From zoom 14 up every photo is a point (at most 1500). `totalInViewport` is the true number of matching photos in the box, not only the ones drawn.
+- Below zoom 14 the response holds grid clusters (`clusters`, at most 500 cells, each with `count`, `approximateCount`, the centroid and the thumbnail of its most recently added photo) and single-photo cells as `points`. From zoom 14 up every photo is a point (at most 1500). `totalInViewport` is the true number of matching photos in the box, not only the ones drawn. With `from` or `to`, `undatedInViewport` is the number of photos in the box left out because they carry no date.
 - Each point carries `dateExpression` (the photo's date, when it has one) and `isApproximate`; a cluster is approximate when `approximateCount` equals `count`.
 - A cluster's `items` is always empty. Read a cluster's photos with `/api/photo-assets/map/photos?clusterId=`.
 - Pins sit on a photo's place reference only; coordinates inside a file's EXIF data are never a photo's location.
@@ -90,12 +91,12 @@ GET /api/photo-assets/map/photos is anonymous and returns the photos in a viewpo
 |---|---|
 | minLat, maxLat, minLon, maxLon | Same bounding box rules as the map; invalid bounds return 422 |
 | zoom | Optional, default 6; it picks the clustering grid that `clusterId` belongs to, so pass the zoom the cluster came from |
-| preciseOnly, repeated tagIds | Same filters as the map |
+| preciseOnly, repeated tagIds, from, to | Same filters as the map |
 | sort | `newest` (default, most recently added first), `oldest`, `date-asc` or `date-desc`; a sort only orders, photos without a date stay in the list |
 | clusterId | Optional `clusterId` from the map response; the list is then that grid cell's photos and the bounding box is ignored |
 | pageToken, pageSize | Pass `nextPageToken` unchanged for the next page; pageSize 1-100, default 36 |
 
-The response is PhotoAssetListResponseDto; an invalid bounding box or `clusterId` returns 422 Problem Details.
+The response is PhotoAssetListResponseDto; an invalid bounding box, date or `clusterId` returns 422 Problem Details.
 
 ~~~bash
 curl -sS --get "$BASE/api/photo-assets/map/photos" \
